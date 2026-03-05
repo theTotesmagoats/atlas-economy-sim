@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ATLAS // OPERATIONAL TERMINAL v24.2</title>
+<style>
+    :root {
+        --win-bg: #c0c0c0; --win-high: #ffffff; --win-shadow: #808080;
+        --win-deep: #000000; --win-blue: linear-gradient(90deg, #000080, #1084d0);
+        --neon-green: #00ff00; --neon-cyan: #00ffff; --neon-red: #ff3333; --neon-amber: #ffb000;
+    }
+    html, body { height: 100vh; overflow: hidden; margin: 0; padding: 0; background-color: #008080; font-family: 'Tahoma', sans-serif; font-size: 11px; color: var(--win-deep); }
+    .terminal { display: flex; flex-direction: column; height: 100%; max-width: 1650px; margin: 0 auto; padding: 10px; box-sizing: border-box; }
+    
+    .header { display: flex; gap: 10px; margin-bottom: 10px; flex-shrink: 0; height: 65px; }
+    .logo-box { background: #000; padding: 0 40px; display: flex; flex-direction: column; justify-content: center; border: 2px solid var(--win-shadow); box-shadow: inset 2px 2px #000; flex: 1; text-align: center; }
+    .logo-text { color: var(--neon-green); font-family: 'Courier New', monospace; font-size: 28px; font-weight: bold; letter-spacing: 12px; text-shadow: 0 0 10px var(--neon-green); margin: 0; }
+    .hud-box { width: 200px; background: var(--win-bg); box-shadow: inset 1px 1px var(--win-high), inset -1px -1px var(--win-shadow), 1px 1px 0px 1px var(--win-deep); padding: 5px; text-align: center; }
+    .hud-val { font-family: 'Courier New'; font-size: 18px; font-weight: bold; margin-top: 4px; }
+
+    .spectrum-wrap { background: #000; border: 1px solid var(--win-shadow); padding: 2px 10px; margin-bottom: 10px; flex-shrink: 0; }
+    .spectrum-labels { display: flex; justify-content: space-between; color: #888; font-size: 9px; font-weight: bold; margin-bottom: 2px; text-transform: uppercase; }
+    .spectrum-bar { height: 8px; background: linear-gradient(90deg, var(--neon-cyan) 0%, #333 50%, var(--neon-red) 100%); position: relative; }
+    .spectrum-indicator { position: absolute; width: 4px; height: 16px; background: #fff; top: -4px; left: 50%; transform: translateX(-50%); box-shadow: 0 0 8px #fff; transition: left 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+
+    .ticker-wrap { width: 100%; background: #000; border: 1px solid var(--win-shadow); margin-bottom: 10px; white-space: nowrap; overflow: hidden; flex-shrink: 0; }
+    .ticker { display: inline-block; color: var(--neon-green); font-family: 'Courier New'; font-size: 13px; padding: 5px 0; animation: ticker-anim 45s linear infinite; }
+    @keyframes ticker-anim { 0% { transform: translateX(100%); } 100% { transform: translateX(-250%); } }
+
+    .main-grid { display: grid; grid-template-columns: 260px 1fr 320px; gap: 10px; flex-grow: 1; overflow: hidden; }
+    .col { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; padding-right: 4px; }
+
+    .window { background: var(--win-bg); box-shadow: inset 1px 1px var(--win-high), inset -1px -1px var(--win-shadow), 1px 1px 0px 1px var(--win-deep); display: flex; flex-direction: column; }
+    .title-bar { background: var(--win-blue); height: 18px; padding: 2px 6px; display: flex; justify-content: space-between; align-items: center; color: white; font-weight: bold; font-size: 10px; letter-spacing: 1px; flex-shrink: 0; }
+    .content { padding: 8px; flex-grow: 1; }
+
+    .protocol-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .protocol-wrap { background: #d4d0c8; border: 1px solid var(--win-shadow); display: flex; align-items: center; padding: 5px 8px; gap: 8px; font-size: 10px; cursor: pointer; }
+    .protocol-wrap input { width: 14px; height: 14px; margin: 0; cursor: pointer; }
+    .q-mark { background: #000080; color: #fff; width: 14px; height: 14px; display: flex; align-items: center; justify-content: center; font-weight: bold; border-radius: 1px; flex-shrink: 0; }
+
+    .manifold { display: flex; justify-content: space-between; height: 180px; padding: 12px; background: #000; border: 1px solid var(--win-shadow); }
+    .gauge-col { display: flex; flex-direction: column; align-items: center; width: 35px; }
+    .gauge-track { width: 12px; flex-grow: 1; background: #222; position: relative; border: 1px solid #444; margin-bottom: 6px; }
+    .gauge-fill { position: absolute; bottom: 0; left: 0; width: 100%; transition: height 0.6s ease; }
+    .gauge-label { color: #888; font-size: 9px; font-weight: bold; }
+    .gauge-val { color: #fff; font-family: 'Courier New'; font-size: 10px; }
+
+    .metric-row { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--win-shadow); padding: 4px 0; }
+    button { background: var(--win-bg); border: 1px solid var(--win-deep); box-shadow: inset 1px 1px var(--win-high), inset -1px -1px var(--win-shadow); padding: 6px; cursor: pointer; font-weight: bold; font-size: 11px; }
+    button:active { box-shadow: inset -1px -1px var(--win-high), inset 1px 1px var(--win-shadow); }
+    
+    .modal-overlay { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:2000; align-items:center; justify-content:center; }
+    .status-alert { color: var(--neon-red); font-weight: bold; animation: blink 1s infinite; display: none; }
+    [data-status="dead"] .status-alert { display: inline; }
+    @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 1; } }
+</style>
+</head>
+<body>
+<div class="terminal">
+    <div class="header">
+        <div class="logo-box"><div class="logo-text">CANDER</div></div>
+        <div class="hud-box">
+            <div style="font-size:9px; color:#555; font-weight:bold;">RESERVES (VC CAPITAL)</div>
+            <div class="hud-val" id="cash_disp" style="color:var(--neon-green);">$1,000,000</div>
+        </div>
+        <div class="hud-box">
+            <div style="font-size:9px; color:#555; font-weight:bold;">RUNWAY</div>
+            <div class="hud-val" id="run_disp" style="color:var(--neon-amber);">∞ MO</div>
+        </div>
+        <div class="hud-box" style="width:140px;">
+            <div class="title-bar">PACING</div>
+            <div style="display:flex; gap:2px; padding:4px;">
+                <button onclick="set_speed(0)">||</button>
+                <button onclick="set_speed(2000)">1X</button>
+                <button onclick="set_speed(800)">2X</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="spectrum-wrap">
+        <div class="spectrum-labels"><span>[PURE FREE MARKET]</span><span>MACRO-ALIGNMENT SPECTRUM</span><span>[THE TOLL BOOTH]</span></div>
+        <div class="spectrum-bar"><div id="spec_ind" class="spectrum-indicator"></div></div>
+    </div>
+
+    <div class="ticker-wrap"><div class="ticker" id="news_ticker">+++ ATLAS v24.2 STABILIZED... PHYSICS ENGINE SYNCHRONIZED... ALL SYSTEMS OPERATIONAL... +++</div></div>
+
+    <div class="main-grid">
+        <div class="col">
+            <div class="window"><div class="title-bar">GLOBAL_USER_BASE</div><div class="content" id="u_cont">
+                <div style="font-size:24px; font-weight:bold;"><span id="u_val">5,000</span><span class="status-alert">SIGNAL REQ</span></div>
+                <div style="color:#666; font-size:9px;">Total Active Licenses</div>
+            </div></div>
+            <div class="window"><div class="title-bar">UNIT ECONOMICS</div><div class="content">
+                <div class="metric-row"><span>ARPU:</span><span id="arpu_val" style="color:var(--neon-green);">$10.00</span></div>
+                <div class="metric-row"><span>CHURN:</span><span id="churn_val" style="color:var(--neon-red);">5.0%</span></div>
+                <div class="metric-row"><span>LTV:</span><span id="ltv_val">$200</span></div>
+            </div></div>
+            <div class="window" style="flex-grow:1;"><div class="title-bar">SCORECARD</div><div class="content">
+                <div class="metric-row"><span>Month:</span><span id="m_val">1</span></div>
+                <div class="metric-row"><span>Valuation:</span><span id="val_val">$5.0M</span></div>
+                <div style="margin-top:10px; border-top:1px solid #888; padding-top:5px; text-align:center;">
+                    <button id="exit_btn" onclick="execute_exit()" disabled style="width:100%;">EXECUTE EXIT (IPO)</button>
+                </div>
+            </div></div>
+        </div>
+
+        <div class="col">
+            <div class="window"><div class="title-bar">PRODUCT PIPELINE</div><div class="content">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div style="font-weight:bold; color:var(--neon-red);">R&D CYCLE: <span id="rd_status">READY</span></div>
+                    <button onclick="invest_rd()">INVEST ($50k)</button>
+                </div>
+            </div></div>
+            <div class="window"><div class="title-bar">PRO-CONSUMER PROTOCOLS (OPEN MARKET)</div><div class="content protocol-grid">
+                <div class="protocol-wrap"><div class="q-mark">?</div><label><input type="checkbox" id="p_interop" onchange="ui_sync()"> Universal Interop.</label></div>
+                <div class="protocol-wrap"><div class="q-mark">?</div><label><input type="checkbox" id="p_sandbox" onchange="ui_sync()"> Privacy Sandbox</label></div>
+                <div class="protocol-wrap"><div class="q-mark">?</div><label><input type="checkbox" id="p_bill" onchange="ui_sync()"> Transparent Bill.</label></div>
+                <div class="protocol-wrap"><div class="q-mark">?</div><label><input type="checkbox" id="p_trad_rd" checked onchange="ui_sync()"> Traditional R&D</label></div>
+            </div></div>
+            <div class="window"><div class="title-bar">INFRASTRUCTURE LOCK-IN (THE CAGE)</div><div class="content protocol-grid">
+                <div class="protocol-wrap"><div class="q-mark">?</div><label><input type="checkbox" id="p_cloud" onchange="ui_sync()"> Cloud Loss-Leader</label></div>
+                <div class="protocol-wrap"><div class="q-mark">?</div><label><input type="checkbox" id="p_fmt" onchange="ui_sync()"> Proprietary Formats</label></div>
+                <div class="protocol-wrap" style="grid-column: span 2;"><div class="q-mark">?</div><label><input type="checkbox" id="p_saas" onchange="ui_sync()"> Mandatory SaaS Transition</label></div>
+            </div></div>
+            <div class="window"><div class="title-bar">EXTRACTION_PROTOCOLS (THE HARVEST)</div><div class="content">
+                <div style="display:flex; justify-content:space-between; margin-bottom:8px;"><span>BASE SUB: <span id="p_label">$10</span></span><input type="range" id="price_range" min="0" max="150" value="10" oninput="ui_sync()" style="width:200px;"></div>
+                <div class="protocol-grid">
+                    <div class="protocol-wrap"><div class="q-mark">?</div><label><input type="checkbox" id="p_algo" onchange="ui_sync()"> Algorithmic Pricing</label></div>
+                    <div class="protocol-wrap"><div class="q-mark">?</div><label><input type="checkbox" id="p_fric" onchange="ui_sync()"> Cancel Friction</label></div>
+                    <div class="protocol-wrap"><div class="q-mark">?</div><label><input type="checkbox" id="p_fees" onchange="ui_sync()"> Hidden Fees</label></div>
+                    <div class="protocol-wrap"><div class="q-mark">?</div><label><input type="checkbox" id="p_data" onchange="ui_sync()"> Telemetry Brokering</label></div>
+                </div>
+            </div></div>
+            <div class="window"><div class="title-bar">LOBBYING & M&A</div><div class="content">
+                <div style="display:flex; gap:5px; margin-bottom:5px;">
+                    <div class="protocol-wrap" style="flex:1;"><div class="q-mark">?</div><label><input type="checkbox" id="p_moat" onchange="ui_sync()"> Regulatory Moat</label></div>
+                    <div class="protocol-wrap" style="flex:1;"><div class="q-mark">?</div><label><input type="checkbox" id="p_spin" onchange="ui_sync()"> PR Spin</label></div>
+                </div>
+                <button style="width:100%;" onclick="acquire_threat()">ACQUIRE COMPETITIVE THREAT ($250k)</button>
+            </div></div>
+        </div>
+
+        <div class="col">
+            <div class="window"><div class="title-bar">SYSTEM_PRESSURE_MANIFOLD</div><div class="content">
+                <div class="manifold">
+                    <div class="gauge-col"><div class="gauge-val" id="g_rd_v">100%</div><div class="gauge-track"><div class="gauge-fill" id="g_rd_f" style="background:var(--neon-cyan); height:100%;"></div></div><div class="gauge-label">R&D</div></div>
+                    <div class="gauge-col"><div class="gauge-val" id="g_sat_v">100%</div><div class="gauge-track"><div class="gauge-fill" id="g_sat_f" style="background:var(--neon-green); height:100%;"></div></div><div class="gauge-label">SAT</div></div>
+                    <div class="gauge-col"><div class="gauge-val" id="g_thr_v">0%</div><div class="gauge-track"><div class="gauge-fill" id="g_thr_f" style="background:var(--neon-red); height:0%;"></div></div><div class="gauge-label">THR</div></div>
+                </div>
+            </div></div>
+            <div class="window" style="flex-grow:1;"><div class="title-bar">INTERNAL_COMMS</div><div id="log" style="background:#000; color:var(--neon-green); font-family:'Courier New'; padding:8px; font-size:10px; overflow-y:auto; flex-grow:1;"></div></div>
+        </div>
+    </div>
+</div>
+
+<div id="modal" class="modal-overlay">
+    <div class="window" style="width: 400px; border: 2px solid var(--neon-cyan);"><div class="title-bar"><span id="m_t">MEMO</span></div><div class="content" id="m_b" style="background:#fff; color:#000; padding:15px;"></div><div id="m_btns" style="padding:10px; display:flex; flex-direction:column; gap:5px;"></div></div>
+</div>
+
+<script>
+let s = { m: 1, cash: 1000000, users: 5000, sat: 100, rd: 100, thr: 0, rd_timer: 0, m2: 21e12, gdp: 100, over: false, modal: false };
+let timer = null;
+
+function log(msg) { const l = document.getElementById('log'); l.innerHTML = `[M${s.m}] ${msg}<br>` + l.innerHTML; }
+function set_speed(ms) { if(timer) clearInterval(timer); if(ms > 0 && !s.over && !s.modal) timer = setInterval(tick, ms); }
+function invest_rd() { 
+    if(s.cash >= 50000 && s.rd_timer === 0) { 
+        s.cash -= 50000; 
+        s.rd_timer = 5; 
+        log("R&D Cycle Initiated ($50k investment)."); 
+        ui_sync(); 
+    } 
+}
+function acquire_threat() { 
+    if(s.cash >= 250000) { 
+        s.cash -= 250000; 
+        s.thr = Math.max(0, s.thr - 35); 
+        log("Threat Acquired: Competitive pressure suppressed."); 
+        ui_sync(); 
+    } 
+}
+
+function calc_metrics() {
+    const price = parseInt(document.getElementById('price_range').value);
+    const p = {
+        algo: document.getElementById('p_algo').checked,
+        data: document.getElementById('p_data').checked,
+        fees: document.getElementById('p_fees').checked,
+        saas: document.getElementById('p_saas').checked,
+        fmt: document.getElementById('p_fmt').checked,
+        moat: document.getElementById('p_moat').checked,
+        spin: document.getElementById('p_spin').checked,
+        cloud: document.getElementById('p_cloud').checked
+    };
+    
+    let arpu = price + (p.algo?5:0) + (p.data?6:0) + (p.fees?3:0) + (p.saas?18:0);
+    let base_churn = 0.05 + (p.saas?0.04:0) + (p.fees?0.01:0);
+    if(p.fmt) base_churn *= 0.45;
+    let churn = Math.min(0.95, base_churn * (1 + (100 - s.sat)/40));
+    let exp = 15000 + (p.moat?45000:0) + (p.spin?12000:0) + (p.cloud?20000:0);
+    
+    return { arpu, churn, exp, price, p };
+}
+
+function ui_sync() {
+    const m = calc_metrics();
+    document.getElementById('p_label').innerText = `$${m.price}`;
+    document.getElementById('cash_disp').innerText = `$${Math.floor(s.cash).toLocaleString()}`;
+    document.getElementById('u_val').innerText = s.users.toLocaleString();
+    document.getElementById('m_val').innerText = s.m;
+    
+    let val = (s.users * 500) * (s.m2 / 21e12);
+    document.getElementById('val_val').innerText = `$${(val/1e6).toFixed(1)}M`;
+    document.getElementById('exit_btn').disabled = val < 100e6;
+    document.getElementById('exit_btn').style.background = val >= 100e6 ? "#800080" : "#888";
+    
+    document.getElementById('arpu_val').innerText = `$${m.arpu.toFixed(2)}`;
+    document.getElementById('churn_val').innerText = `${(m.churn * 100).toFixed(1)}%`;
+    document.getElementById('ltv_val').innerText = m.churn > 0 ? `$${(m.arpu / m.churn).toFixed(0)}` : "∞";
+    document.getElementById('rd_status').innerText = s.rd_timer > 0 ? `DEV (${s.rd_timer})` : "READY";
+
+    let net = (s.users * m.arpu) - m.exp;
+    let runway = net < 0 ? Math.floor(s.cash / -net) : Infinity;
+    document.getElementById('run_disp').innerText = runway === Infinity ? "∞ MO" : `${runway} MO`;
+    document.getElementById('run_disp').style.color = runway < 6 ? "var(--neon-red)" : "var(--neon-amber)";
+
+    document.getElementById('g_rd_v').innerText = `${Math.round(s.rd)}%`; document.getElementById('g_rd_f').style.height = `${s.rd}%`;
+    document.getElementById('g_sat_v').innerText = `${Math.round(s.sat)}%`; document.getElementById('g_sat_f').style.height = `${s.sat}%`;
+    document.getElementById('g_thr_v').innerText = `${Math.round(s.thr)}%`; document.getElementById('g_thr_f').style.height = `${s.thr}%`;
+    
+    let alignment = (m.price/150) + (s.thr/200);
+    document.getElementById('spec_ind').style.left = Math.min(95, Math.max(5, (alignment * 100))) + '%';
+    document.getElementById('u_cont').setAttribute('data-status', s.users === 0 ? "dead" : "nominal");
+}
+
+function tick() {
+    if(s.modal || s.over) return;
+    const m = calc_metrics();
+    const trad_rd = document.getElementById('p_trad_rd').checked;
+    const interop = document.getElementById('p_interop').checked;
+
+    // R&D Physics - FIXED: Only add points when trad_rd is true
+    if(s.rd_timer > 0) { 
+        s.rd_timer--; 
+        if(s.rd_timer === 0) {
+            // Major R&D deployment - cap at 100 but don't add extra if trad_rd is false
+            let new_rd = Math.min(100, s.rd + 25);
+            s.rd = trad_rd ? Math.min(100, new_rd + 0.5) : new_rd;
+        }
+    }
+    
+    // Apply continuous effect based on trad_rd setting (only when no deployment active)
+    if (s.rd_timer === 0) {
+        s.rd = trad_rd ? Math.min(100, s.rd + 0.5) : Math.max(0, s.rd - 1.5);
+    }
+
+    let rev = s.users * m.arpu;
+    s.cash += (rev - m.exp);
+
+    // User Dynamics with dynamic growth based on GDP and R&D
+    s.users = Math.max(0, s.users - Math.floor(s.users * m.churn));
+    
+    if(s.users === 0 && s.sat > 80 && m.price < 20) {
+        s.users = 250;
+        log("MARKET SIGNAL: Low price and high SAT attracted new cohort.");
+    } else if(s.sat > 70 && s.users > 0) {
+        // Dynamic growth based on macroeconomic factors
+        let growth_factor = (s.gdp - 100) / 200;  // GDP influence (-0.5 to +0.5)
+        let rd_bonus = s.rd > 85 ? 0.08 : 0.02;   // R&D bonus
+        s.users = Math.floor(s.users * (1 + growth_factor + rd_bonus));
+    }
+
+    // SAT calculation - FIXED: Include all relevant protocols
+    let sat_drain = (m.price > 45?2:0) + (document.getElementById('p_data').checked?3:0);
+    if(m.p.fmt) sat_drain += 1;      // Proprietary formats increase frustration
+    if(m.p.saas) sat_drain += 4;     // Mandatory SaaS increases user burden
+    if(interop) sat_drain -= 2;      // Universal interoperability reduces frustration
+    
+    s.sat = sat_drain > 0 ? Math.max(0, s.sat - sat_drain) : Math.min(100, s.sat + 2);
+    
+    // THR calculation
+    s.thr = Math.min(100, s.thr + ((m.price/35) + (100-s.sat)/12) * (document.getElementById('p_moat').checked?0.35:1));
+    
+    // Macro dynamics
+    s.m2 *= 1.005;
+    s.gdp = 100 + (Math.sin(s.m/4) * 6);
+    s.m++; ui_sync();
+    
+    if(s.cash < 0) end("BANKRUPTCY", "Reserves depleted.");
+    if(s.thr >= 100) end("DISRUPTED", "A competitor shattered your lock-in.");
+}
+
+function execute_exit() { 
+    s.over = true; 
+    set_speed(0); 
+    let final_valuation = (s.users * 500) * (s.m2 / 21e12);
+    end("IPO SUCCESSFUL", `You exited for $${(final_valuation/1e6).toFixed(1)}M. Retirement secured.`); 
+}
+function end(t, b) { 
+    s.over = true; 
+    set_speed(0); 
+    const m = document.getElementById('modal'); 
+    document.getElementById('m_t').innerText = t; 
+    document.getElementById('m_b').innerText = b; 
+    document.getElementById('m_btns').innerHTML = '<button onclick="location.reload()">REBOOT TERMINAL</button>'; 
+    m.style.display='flex'; 
+}
+ui_sync();
+</script>
+</body>
+</html>
